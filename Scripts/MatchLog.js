@@ -301,15 +301,15 @@
 	function pointsFor(q) {
 		var P = gv.Points, J = gv.RulesJungle || {}, jungle = gv.isJungle && gv.isJungle(), out = {};
 		function by(v) { return q.results.filter(function (r) { return r.verdict === v; }); }
-		if (q.round === 'kd') {
+		if (q.round === 'kd' && q.board) {   /* Luật rừng 2: the board turn - the tile's value, a wrong costs nothing */
+			q.results.forEach(function (r) { out[r.seat] = r.verdict === 'right' ? (q.value || 0) : 0; });
+		}
+		else if (q.round === 'kd') {
 			var own = /^Lượt riêng/.test(q.label);
 			q.results.forEach(function (r) {
 				out[r.seat] = r.verdict === 'right' ? P.KD_CORRECT
 					: (r.verdict === 'wrong' ? (own ? (jungle ? ((J.KD_OWN || {}).wrong || 0) : P.KD_WRONG_INDIVIDUAL) : (jungle ? (J.KD_TURN_WRONG || 0) : P.KD_WRONG_COMMON)) : 0);
 			});
-		}
-		else if (q.round === 'kd' && q.board) {   /* Luật rừng 2: the board turn - the tile's value, a wrong costs nothing */
-			q.results.forEach(function (r) { out[r.seat] = r.verdict === 'right' ? (q.value || 0) : 0; });
 		}
 		else if (q.round === 'vcnv' && q.cnv) {
 			var prize = q.prize || 0, cost = q.penalty != null ? q.penalty : (jungle ? prize : 0);
