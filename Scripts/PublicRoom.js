@@ -26,9 +26,16 @@
 			var h = handlers || {};
 			function status(s, detail) { if (h.onStatus) { h.onStatus(s, detail || ''); } }
 
-			var presenceExtra = {};
+			/* Supabase allows 5 presence updates per 30 s and closes the whole channel on the next one:
+			 * send at most one every TRACK_GAP_MS, always ending with the newest fields */
+			var TRACK_GAP_MS = 8000;
+			var presenceExtra = {}, joined = false, trackedAt = 0, trackTimer = null;
 			function track() {
-				if (pub && h.presence) { pub.track(Object.assign({ role: h.presence.role, seat: h.presence.seat || null, at: Date.now() }, presenceExtra)).catch(function () {}); }
+				if (!pub || !joined || !h.presence || trackTimer) { return; }
+				var wait = TRACK_GAP_MS - (Date.now() - trackedAt);
+				if (wait > 0) { trackTimer = setTimeout(function () { trackTimer = null; track(); }, wait); return; }
+				trackedAt = Date.now();
+				pub.track(Object.assign({ role: h.presence.role, seat: h.presence.seat || null, at: Date.now() }, presenceExtra)).catch(function () {});
 			}
 
 			function hello() { if (hi && hiReady) { hi.send({ type: 'broadcast', event: 'msg', payload: { type: 'hello' } }); } }
@@ -66,6 +73,7 @@
 					if (h.onState) { h.onState(msg.snapshot); }
 				});
 				pub.subscribe(function (st, err) {
+					joined = (st === 'SUBSCRIBED');
 					if (st === 'SUBSCRIBED') {
 						status('online'); hello();
 						if (h.presence) { track(); }
@@ -86,6 +94,7 @@
 				track: function (extra) { presenceExtra = Object.assign(presenceExtra, extra || {}); track(); },
 				close: function () {
 					closed = true;
+					clearTimeout(trackTimer); trackTimer = null;
 					[pub, hi].forEach(function (ch) { if (ch) { client.removeChannel(ch); } });
 					pub = hi = null; hiReady = false;
 				},
