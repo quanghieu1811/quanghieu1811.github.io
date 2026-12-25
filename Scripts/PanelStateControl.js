@@ -42,6 +42,13 @@ function tieBreakStateFor(panel) {
 	return o;
 }
 
+/* 'playing' | 'over' | 'ready' | '' - used by both the public and the panel state */
+function introState(key) {
+	var g = window.GameVariables;
+	if (g.ActiveIntro === key) { return g.IsIntroOver ? 'over' : 'playing'; }
+	return (g.Intros && g.Intros[key] && !(g.IntroPlayed && g.IntroPlayed[key])) ? 'ready' : '';
+}
+
 /* What players, the audience and the podiums are sent (pub:CODE). Only what the stage itself is
  * showing at that moment - never an answer, the obstacle keyword or another seat's writing
  * before the graphics reveal them. */
@@ -270,10 +277,6 @@ function kdWithBoard(o, panel) {
 
 function buildRoundStateForPanel() {
 	var g = window.GameVariables;
-	function introState(key) {
-		if (g.ActiveIntro === key) { return g.IsIntroOver ? 'over' : 'playing'; }
-		return (g.Intros && g.Intros[key] && !(g.IntroPlayed && g.IntroPlayed[key])) ? 'ready' : '';
-	}
 	return {
 		hasShowIntro: !!(g.Intros && g.Intros.show),
 		showIntro: introState('show'),
